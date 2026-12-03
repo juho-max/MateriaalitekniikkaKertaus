@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Materiaalitekniikka – kertausvisa</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --text: #1d232b; --muted: #5b6672;
+    --line: #dde2e8; --accent: #0b6e99; --accent-ink: #ffffff;
+    --ok: #1f7a3f; --ok-bg: #e6f4ea; --bad: #b42318; --bad-bg: #fdecea;
+    --focus: #f0a500;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12161b; --card: #1b2128; --text: #e8edf2; --muted: #9aa6b2;
+      --line: #2e3742; --accent: #4fb3e0; --accent-ink: #0b1218;
+      --ok: #6fd08f; --ok-bg: #16301f; --bad: #ff8a80; --bad-bg: #3a1a18;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 17px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  h2 { font-size: 1.2rem; margin: 0 0 12px; }
+  p.lead { color: var(--muted); margin: 0 0 24px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+  .hidden { display: none !important; }
+  button { font: inherit; cursor: pointer; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .btn { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 8px; padding: 10px 18px; font-weight: 600; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .spread { justify-content: space-between; }
+
+  /* aihevalinta */
+  .topics { display: grid; grid-template-columns: 1fr; gap: 6px; margin: 12px 0 16px; }
+  @media (min-width: 620px) { .topics { grid-template-columns: 1fr 1fr; } }
+  .topic { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
+  .topic input { margin-top: 5px; width: 18px; height: 18px; flex: none; }
+  .topic .meta { font-size: .85rem; color: var(--muted); }
+  .settings { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
+  select { font: inherit; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--card); color: var(--text); }
+  .linkbtn { background: none; border: 0; color: var(--accent); padding: 0; text-decoration: underline; }
+
+  /* kysymys */
+  .progress { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin: 8px 0 16px; }
+  .progress > div { height: 100%; background: var(--accent); width: 0; transition: width .2s; }
+  .tag { display: inline-block; font-size: .8rem; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; }
+  .question { font-size: 1.15rem; font-weight: 600; margin: 12px 0 16px; }
+  .options { display: grid; gap: 8px; }
+  .opt {
+    text-align: left; background: var(--card); color: var(--text);
+    border: 2px solid var(--line); border-radius: 10px; padding: 12px 14px;
+    display: flex; gap: 12px; align-items: flex-start;
+  }
+  .opt:hover:not(:disabled) { border-color: var(--accent); }
+  .opt .key { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; font-size: .85rem; color: var(--muted); }
+  .opt:disabled { cursor: default; }
+  .opt.correct { border-color: var(--ok); background: var(--ok-bg); }
+  .opt.wrong { border-color: var(--bad); background: var(--bad-bg); }
+  .feedback { margin-top: 16px; padding: 14px; border-radius: 10px; border-left: 4px solid var(--line); background: var(--bg); }
+  .feedback.ok { border-left-color: var(--ok); }
+  .feedback.bad { border-left-color: var(--bad); }
+  .feedback strong { display: block; margin-bottom: 4px; }
+  .feedback .src { font-size: .85rem; color: var(--muted); margin-top: 6px; }
+  .hint { font-size: .85rem; color: var(--muted); margin-top: 12px; }
+
+  /* tulokset */
+  .big { font-size: 2.4rem; font-weight: 700; }
+  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  th, td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  .miss { padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .miss:last-child { border-bottom: 0; }
+  .miss .q { font-weight: 600; }
+  .miss .you { color: var(--bad); }
+  .miss .right { color: var(--ok); }
+  .miss .why { color: var(--muted); font-size: .92rem; }
+  footer { color: var(--muted); font-size: .8rem; margin-top: 24px; }
+
+  /* esitystila: luokan edessä näytettävä */
+  body.present { font-size: 24px; }
+  body.present main { max-width: 1300px; }
+  body.present #quiz .question { font-size: 1.6rem; line-height: 1.35; margin: 16px 0 24px; }
+  body.present #quiz .options { gap: 14px; }
+  @media (min-width: 1000px) { body.present #quiz .options { grid-template-columns: 1fr 1fr; } }
+  body.present #quiz .opt { padding: 18px 20px; font-size: 1.15rem; }
+  body.present #quiz .opt .key { width: 40px; height: 40px; font-size: 1.1rem; font-weight: 700; }
+  body.present #quiz .tag { font-size: .7rem; }
+  body.present #quiz .feedback { font-size: 1.05rem; }
+  body.present #scoreNow { display: none; }
+  body.present .hint { font-size: .7rem; }
+</style>
+</head>
+<body>
+<main>
+
+  <!-- ALOITUS -->
+  <section id="start">
+    <h1>Materiaalitekniikka – kertausvisa</h1>
+    <p class="lead">Valitse aiheet ja kysymysten määrä. Jokaisen vastauksen jälkeen näet oikean vastauksen ja lyhyen selityksen.</p>
+
+    <div class="card">
+      <div class="row spread">
+        <h2 style="margin:0">Aiheet</h2>
+        <div class="row">
+          <button class="linkbtn" id="selAll" type="button">Valitse kaikki</button>
+          <button class="linkbtn" id="selNone" type="button">Tyhjennä</button>
+        </div>
+      </div>
+      <div class="topics" id="topicList"></div>
+
+      <div class="settings">
+        <label>Kysymyksiä:
+          <select id="count">
+            <option value="10">10</option>
+            <option value="20" selected>20</option>
+            <option value="40">40</option>
+            <option value="0">Kaikki valitut</option>
+          </select>
+        </label>
+        <label><input type="checkbox" id="shuffleQ" checked> Sekoita kysymysten järjestys</label>
+        <label><input type="checkbox" id="presentMode" checked> Esitystila (luokalle näytettäväksi)</label>
+      </div>
+      <div class="row">
+        <button class="btn" id="startBtn" type="button">Aloita</button>
+        <span id="poolInfo" class="tag"></span>
+      </div>
+    </div>
+    <footer>Esitystilassa: kysy luokalta vastaus ja klikkaa luokan valitsemaa vaihtoehtoa – tai paina <b>Näytä vastaus</b> (välilyönti). Näppäimet A–D tai 1–4 valitsevat vaihtoehdon, Enter tai → siirtyy seuraavaan, F avaa koko näytön. Parhaat tulokset tallentuvat vain tähän selaimeen.</footer>
+  </section>
+
+  <!-- KYSYMYS -->
+  <section id="quiz" class="hidden">
+    <div class="row spread">
+      <span id="counter" class="tag"></span>
+      <span id="scoreNow" class="tag"></span>
+    </div>
+    <div class="progress"><div id="bar"></div></div>
+    <div class="card">
+      <span id="topicTag" class="tag"></span>
+      <div class="question" id="qText"></div>
+      <div class="options" id="opts"></div>
+      <div id="fb" class="feedback hidden" aria-live="polite"></div>
+      <div class="row spread" style="margin-top:16px">
+        <div class="row">
+          <button class="linkbtn" id="quitBtn" type="button">Lopeta ja näytä tulokset</button>
+          <button class="linkbtn" id="fsBtn" type="button">Koko näyttö</button>
+        </div>
+        <div class="row">
+          <button class="btn ghost" id="revealBtn" type="button">Näytä vastaus</button>
+          <button class="btn" id="nextBtn" type="button" disabled>Seuraava</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TULOKSET -->
+  <section id="result" class="hidden">
+    <h1>Tulokset</h1>
+    <div class="card">
+      <div class="big" id="resBig"></div>
+      <div id="resText" class="lead" style="margin:4px 0 0"></div>
+    </div>
+    <div class="card">
+      <h2>Aiheittain</h2>
+      <table>
+        <thead><tr><th>Aihe</th><th class="num">Oikein</th><th class="num">%</th></tr></thead>
+        <tbody id="resTopics"></tbody>
+      </table>
+    </div>
+    <div class="card" id="missCard">
+      <h2>Väärin menneet</h2>
+      <div id="missList"></div>
+    </div>
+    <div class="row">
+      <button class="btn" id="retryMiss" type="button">Kertaa väärin menneet</button>
+      <button class="btn ghost" id="again" type="button">Uusi visa</button>
+    </div>
+  </section>
+
+</main>
+
+<script src="kysymykset.js"></script>
+<script>
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const STORE = "mt-kertausvisa-v1";
+  const aiheNimi = Object.fromEntries(AIHEET.map(a => [a.id, a.nimi]));
+  const aiheLahde = Object.fromEntries(AIHEET.map(a => [a.id, a.lahde]));
+
+  function loadBest() { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; } }
+  function saveBest(b) { try { localStorage.setItem(STORE, JSON.stringify(b)); } catch (e) {} }
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+  function keyLabel(k) { return document.body.classList.contains("present") ? "ABCD"[k] : String(k + 1); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+  // ---------- aloitusnäkymä ----------
+  function renderTopics() {
+    const best = loadBest();
+    $("topicList").innerHTML = AIHEET.map((a, i) => {
+      const n = KYSYMYKSET.filter(q => q.aihe === a.id).length;
+      const b = best[a.id];
+      const bt = b ? ` · paras ${b}%` : "";
+      return `<label class="topic"><input type="checkbox" value="${a.id}" checked>
+        <span><span>${i + 1}. ${esc(a.nimi)}</span><br><span class="meta">${n} kysymystä${bt}</span></span></label>`;
+    }).join("");
+    $("topicList").querySelectorAll("input").forEach(el => el.addEventListener("change", updatePoolInfo));
+    updatePoolInfo();
+  }
+  function selectedTopics() { return [...$("topicList").querySelectorAll("input:checked")].map(el => el.value); }
+  function updatePoolInfo() {
+    const t = selectedTopics();
+    const n = KYSYMYKSET.filter(q => t.includes(q.aihe)).length;
+    $("poolInfo").textContent = `${n} kysymystä valittuna`;
+    $("startBtn").disabled = n === 0;
+  }
+  $("selAll").onclick = () => { $("topicList").querySelectorAll("input").forEach(el => el.checked = true); updatePoolInfo(); };
+  $("selNone").onclick = () => { $("topicList").querySelectorAll("input").forEach(el => el.checked = false); updatePoolInfo(); };
+
+  // ---------- visa ----------
+  let S = null;
+
+  function startQuiz(questions) {
+    S = {
+      list: questions.map(q => {
+        const order = shuffle([0, 1, 2, 3]);
+        return { q, opts: order.map(i => q.vaihtoehdot[i]), correct: order.indexOf(0) };
+      }),
+      i: 0, score: 0, answers: []
+    };
+    show("quiz");
+    renderQ();
+  }
+
+  function show(id) {
+    ["start", "quiz", "result"].forEach(s => $(s).classList.toggle("hidden", s !== id));
+    window.scrollTo(0, 0);
+  }
+
+  function renderQ() {
+    const item = S.list[S.i];
+    $("counter").textContent = `Kysymys ${S.i + 1} / ${S.list.length}`;
+    $("scoreNow").textContent = `Oikein ${S.score}`;
+    $("bar").style.width = `${(S.i / S.list.length) * 100}%`;
+    $("topicTag").textContent = aiheNimi[item.q.aihe];
+    $("qText").textContent = item.q.kysymys;
+    $("opts").innerHTML = item.opts.map((o, k) =>
+      `<button class="opt" type="button" data-k="${k}"><span class="key">${keyLabel(k)}</span><span>${esc(o)}</span></button>`).join("");
+    $("opts").querySelectorAll(".opt").forEach(b => b.addEventListener("click", () => answer(+b.dataset.k)));
+    $("fb").className = "feedback hidden";
+    $("nextBtn").disabled = true;
+    $("revealBtn").classList.remove("hidden");
+    $("nextBtn").textContent = S.i === S.list.length - 1 ? "Näytä tulokset" : "Seuraava";
+    const first = $("opts").querySelector(".opt");
+    if (first) first.focus({ preventScroll: true });
+  }
+
+  function answer(k) {
+    const item = S.list[S.i];
+    if (S.answers[S.i] !== undefined) return;
+    const revealOnly = k === -1;
+    const ok = k === item.correct;
+    S.answers[S.i] = k;
+    if (ok) S.score++;
+    $("revealBtn").classList.add("hidden");
+    $("opts").querySelectorAll(".opt").forEach((b, idx) => {
+      b.disabled = true;
+      if (idx === item.correct) b.classList.add("correct");
+      else if (idx === k) b.classList.add("wrong");
+    });
+    const fb = $("fb");
+    fb.className = "feedback " + (revealOnly ? "ok" : ok ? "ok" : "bad");
+    const head = revealOnly ? `Oikea vastaus: ${keyLabel(item.correct)}` : ok ? "Oikein!" : "Väärin.";
+    fb.innerHTML = `<strong>${head}</strong>` +
+      (ok || revealOnly ? "" : `<div>Oikea vastaus: ${keyLabel(item.correct)} – ${esc(item.opts[item.correct])}</div>`) +
+      `<div>${esc(item.q.selitys)}</div><div class="src">Lähde: ${esc(aiheLahde[item.q.aihe])}</div>`;
+    $("scoreNow").textContent = `Oikein ${S.score}`;
+    $("nextBtn").disabled = false;
+    $("nextBtn").focus({ preventScroll: true });
+  }
+
+  function next() {
+    if (S.answers[S.i] === undefined) return;
+    if (S.i < S.list.length - 1) { S.i++; renderQ(); } else { finish(); }
+  }
+  $("nextBtn").onclick = next;
+  $("revealBtn").onclick = () => answer(-1);
+  function toggleFs() {
+    try {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else document.documentElement.requestFullscreen();
+    } catch (e) {}
+  }
+  $("fsBtn").onclick = toggleFs;
+  $("quitBtn").onclick = () => finish();
+
+  document.addEventListener("keydown", (e) => {
+    if ($("quiz").classList.contains("hidden") || !S) return;
+    const k = e.key.toLowerCase();
+    if (k >= "1" && k <= "4") { answer(+k - 1); }
+    else if ("abcd".includes(k) && k.length === 1) { answer("abcd".indexOf(k)); }
+    else if (k === " " && S.answers[S.i] === undefined) { e.preventDefault(); answer(-1); }
+    else if ((k === "enter" || k === "arrowright") && S.answers[S.i] !== undefined) { e.preventDefault(); next(); }
+    else if (k === "f") { toggleFs(); }
+  });
+
+  // ---------- tulokset ----------
+  function finish() {
+    const answered = S.list.filter((_, i) => S.answers[i] !== undefined && S.answers[i] !== -1);
+    const revealed = S.list.filter((_, i) => S.answers[i] === -1).length;
+    const n = answered.length;
+    const pct = n ? Math.round((S.score / n) * 100) : 0;
+    $("resBig").textContent = `${S.score} / ${n}`;
+    $("resText").textContent = n ? `${pct} % oikein` + (revealed ? ` · ${revealed} kysymykseen näytettiin vastaus suoraan` : "") : "Yhteenkään kysymykseen ei valittu vastausta.";
+
+    const per = {};
+    S.list.forEach((it, i) => {
+      if (S.answers[i] === undefined || S.answers[i] === -1) return;
+      const t = it.q.aihe;
+      per[t] = per[t] || { ok: 0, n: 0 };
+      per[t].n++;
+      if (S.answers[i] === it.correct) per[t].ok++;
+    });
+    const best = loadBest();
+    $("resTopics").innerHTML = AIHEET.filter(a => per[a.id]).map(a => {
+      const p = per[a.id]; const tp = Math.round((p.ok / p.n) * 100);
+      if (p.n >= 5 && (best[a.id] === undefined || tp > best[a.id])) best[a.id] = tp;
+      return `<tr><td>${esc(a.nimi)}</td><td class="num">${p.ok} / ${p.n}</td><td class="num">${tp} %</td></tr>`;
+    }).join("");
+    saveBest(best);
+
+    const missed = S.list.filter((it, i) => S.answers[i] !== undefined && S.answers[i] !== -1 && S.answers[i] !== it.correct);
+    S.missed = missed.map(it => it.q);
+    $("missCard").classList.toggle("hidden", missed.length === 0);
+    $("retryMiss").classList.toggle("hidden", missed.length === 0);
+    $("missList").innerHTML = missed.map(it => {
+      const i = S.list.indexOf(it);
+      return `<div class="miss"><div class="tag">${esc(aiheNimi[it.q.aihe])}</div>
+        <div class="q">${esc(it.q.kysymys)}</div>
+        <div class="you">Vastauksesi: ${esc(it.opts[S.answers[i]])}</div>
+        <div class="right">Oikein: ${esc(it.opts[it.correct])}</div>
+        <div class="why">${esc(it.q.selitys)}</div></div>`;
+    }).join("");
+    show("result");
+  }
+
+  $("retryMiss").onclick = () => startQuiz(shuffle(S.missed));
+  $("again").onclick = () => { document.body.classList.remove("present"); renderTopics(); show("start"); };
+
+  $("startBtn").onclick = () => {
+    document.body.classList.toggle("present", $("presentMode").checked);
+    const t = selectedTopics();
+    let pool = KYSYMYKSET.filter(q => t.includes(q.aihe));
+    if ($("shuffleQ").checked) pool = shuffle(pool);
+    const c = +$("count").value;
+    if (c > 0) pool = pool.slice(0, c);
+    startQuiz(pool);
+  };
+
+  renderTopics();
+})();
+</script>
+</body>
+</html>
